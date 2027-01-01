@@ -12,7 +12,11 @@ interface Window {
   __moriLiveSnifferCallback?: (data: any) => void;
   __moriDeps?: any;
   __MoriCoreScrapers?: any;
+  __moriIntentParse?: (url: string) => Promise<string>;
+  __moriIntentReady?: boolean;
   __MORI_SHARE_URL?: string;
+  __moriLastParsedUrl?: string;
+  moriHandleIncomingSharedUrl?: (raw: string) => boolean | void;
   _moriPlaylistDownloading?: boolean;
   _moriDownloadCancelled?: boolean;
   _moriActiveSimInterval?: any;

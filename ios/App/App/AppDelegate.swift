@@ -4,7 +4,15 @@ import Capacitor
 import Photos
 
 @UIApplicationMain
-class AppDelegate: UIResponder, UIApplicationDelegate {}
+class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        MoriNotificationManager.shared.setup()
+        return true
+    }
+}
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
@@ -36,6 +44,9 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
     static let shared = MoriBridgeManager()
     private weak var bridgeViewController: CAPBridgeViewController?
     private var downloads: [String: ChunkedDownloader] = [:]
+    private var pendingParseUrl: String?
+    private var parseBackgroundTask: UIBackgroundTaskIdentifier = .invalid
+    private var downloadBackgroundTask: UIBackgroundTaskIdentifier = .invalid
 
     func attach(to vc: CAPBridgeViewController) {
         self.bridgeViewController = vc
@@ -70,6 +81,30 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
             window.MoriMainBridge.scanMediaFile = function(path) {
                 if (localStorage.getItem('mori_save_to_photos') !== 'false') window.MoriMainBridge.saveToCameraRoll(path);
             };
+            window.MoriMainBridge.startDownloadService = function(title) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'startDownloadService', title: String(title || '') });
+            };
+            window.MoriMainBridge.stopDownloadService = function() {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'stopDownloadService' });
+            };
+            window.MoriMainBridge.updateDownloadProgress = function(title, progress, detail) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'updateDownloadProgress', title: String(title || ''), progress: Number(progress), detail: String(detail || '') });
+            };
+            window.MoriMainBridge.showCompleteNotification = function(title, path) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'showCompleteNotification', title: String(title || ''), path: String(path || '') });
+            };
+            window.MoriMainBridge.showFailedNotification = function(title, message) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'showFailedNotification', title: String(title || ''), message: String(message || '') });
+            };
+            window.MoriMainBridge.beginParseService = function(url) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'beginParseService', url: String(url || '') });
+            };
+            window.MoriMainBridge.finishParseService = function(success, title, url) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'finishParseService', success: Boolean(success), title: String(title || ''), url: String(url || '') });
+            };
+            window.MoriMainBridge.requestPendingParseUrl = function() {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'requestPendingParseUrl' });
+            };
         })();
         """
         let userScript = WKUserScript(source: bridgeScript, injectionTime: .atDocumentStart, forMainFrameOnly: false)
@@ -90,7 +125,137 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
             downloadInChunks(reqId: reqId, options: dict)
         } else if action == "cancelChunkedDownload", let reqId = dict["reqId"] as? String {
             downloads[reqId]?.cancel()
+        } else if action == "startDownloadService" {
+            startDownloadService()
+        } else if action == "stopDownloadService" {
+            stopDownloadService()
+        } else if action == "updateDownloadProgress" {
+            updateDownloadProgress(
+                title: dict["title"] as? String ?? "",
+                progress: (dict["progress"] as? NSNumber)?.intValue ?? -1,
+                detail: dict["detail"] as? String ?? ""
+            )
+        } else if action == "showCompleteNotification" {
+            MoriNotificationManager.shared.notifyDownloadComplete(
+                title: dict["title"] as? String ?? "",
+                path: dict["path"] as? String ?? ""
+            )
+        } else if action == "showFailedNotification" {
+            let title = dict["title"] as? String ?? ""
+            let message = dict["message"] as? String ?? ""
+            MoriNotificationManager.shared.notifyDownloadFailed(title: title, message: message)
+            if #available(iOS 16.2, *) {
+                DownloadActivityController.shared.fail(message: message)
+            }
+        } else if action == "beginParseService" {
+            beginParseService(url: dict["url"] as? String ?? "")
+        } else if action == "finishParseService" {
+            let rawSuccess = dict["success"]
+            let success = (rawSuccess as? NSNumber)?.boolValue ?? (rawSuccess as? Bool) ?? false
+            finishParseService(
+                success: success,
+                title: dict["title"] as? String ?? "",
+                url: dict["url"] as? String ?? ""
+            )
+        } else if action == "requestPendingParseUrl" {
+            deliverPendingParseUrl()
         }
+    }
+
+    // MARK: - Download progress bridge (Live Activity + notifications)
+
+    private func startDownloadService() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if self.downloadBackgroundTask == .invalid {
+                self.downloadBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: "MoriDownload") { [weak self] in
+                    guard let self = self else { return }
+                    if self.downloadBackgroundTask != .invalid {
+                        UIApplication.shared.endBackgroundTask(self.downloadBackgroundTask)
+                        self.downloadBackgroundTask = .invalid
+                    }
+                }
+            }
+        }
+    }
+
+    private func stopDownloadService() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if self.downloadBackgroundTask != .invalid {
+                UIApplication.shared.endBackgroundTask(self.downloadBackgroundTask)
+                self.downloadBackgroundTask = .invalid
+            }
+            if #available(iOS 16.2, *) {
+                DownloadActivityController.shared.finish()
+            }
+        }
+    }
+
+    private func updateDownloadProgress(title: String, progress: Int, detail: String) {
+        if #available(iOS 16.2, *) {
+            DownloadActivityController.shared.update(title: title, percent: progress, detail: detail)
+        }
+    }
+
+    // MARK: - Parse background task + completion notification
+
+    private func beginParseService(url: String) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if self.parseBackgroundTask != .invalid {
+                UIApplication.shared.endBackgroundTask(self.parseBackgroundTask)
+                self.parseBackgroundTask = .invalid
+            }
+            self.parseBackgroundTask = UIApplication.shared.beginBackgroundTask(withName: "MoriParse") { [weak self] in
+                guard let self = self else { return }
+                if self.parseBackgroundTask != .invalid {
+                    UIApplication.shared.endBackgroundTask(self.parseBackgroundTask)
+                    self.parseBackgroundTask = .invalid
+                }
+            }
+        }
+    }
+
+    private func finishParseService(success: Bool, title: String, url: String) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if self.parseBackgroundTask != .invalid {
+                UIApplication.shared.endBackgroundTask(self.parseBackgroundTask)
+                self.parseBackgroundTask = .invalid
+            }
+            if success && UIApplication.shared.applicationState != .active {
+                MoriNotificationManager.shared.notifyParseComplete(title: title, url: url)
+            }
+        }
+    }
+
+    func setPendingParseUrl(_ url: String) {
+        DispatchQueue.main.async { [weak self] in
+            self?.pendingParseUrl = url
+            self?.deliverPendingParseUrl()
+        }
+    }
+
+    private func deliverPendingParseUrl() {
+        guard let url = pendingParseUrl, let webView = bridgeViewController?.webView else { return }
+        let literal = Self.jsStringLiteral(url)
+        let script = "if (window.moriHandleIncomingSharedUrl) { window.moriHandleIncomingSharedUrl(\(literal)); 'ok'; } else { 'not-ready'; }"
+        webView.evaluateJavaScript(script) { [weak self] result, _ in
+            guard let value = result as? String, value == "ok" else { return }
+            DispatchQueue.main.async { self?.pendingParseUrl = nil }
+        }
+    }
+
+    private static func jsStringLiteral(_ value: String) -> String {
+        if let data = try? JSONSerialization.data(withJSONObject: [value], options: []),
+           let array = String(data: data, encoding: .utf8),
+           array.count >= 2 {
+            let start = array.index(after: array.startIndex)
+            let end = array.index(before: array.endIndex)
+            return String(array[start..<end])
+        }
+        return "\"\""
     }
 
     private func downloadInChunks(reqId: String, options: [String: Any]) {

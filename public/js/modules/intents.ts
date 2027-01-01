@@ -163,13 +163,58 @@ closeResult?.addEventListener("click", () => {
     stopAllMedia(slidesWrapper);
   }
   resultSection!.classList.add("hidden");
+  window.__moriLastParsedUrl = "";
   const supportedSection = document.querySelector(".supported-section");
   if (supportedSection) supportedSection.classList.remove("hidden");
 });
 
+let lastSharedHandledUrl = "";
+let lastSharedHandledAt = 0;
+
+function extractSharedUrl(raw: string): string {
+  const text = String(raw || "").trim();
+  if (!text) return "";
+  if (/^mori:\/\//i.test(text)) {
+    try {
+      const parsed = new URL(text);
+      const target = parsed.searchParams.get("url");
+      if (target) return target.trim();
+    } catch (_) {}
+    return "";
+  }
+  if (/^https?:\/\//i.test(text)) return text;
+  return normalizeLooseUrl(text) || "";
+}
+
+export function handleIncomingSharedUrl(raw: string): boolean {
+  const url = extractSharedUrl(raw);
+  if (!url) return false;
+  const now = Date.now();
+  if (url === lastSharedHandledUrl && now - lastSharedHandledAt < 2500) {
+    return true;
+  }
+  lastSharedHandledUrl = url;
+  lastSharedHandledAt = now;
+  setIntentPending(false);
+  setLastHandledLinkTime(now);
+  if (window.__moriLastParsedUrl === url) {
+    return true;
+  }
+  urlInput.value = url;
+  urlInput.dispatchEvent(new Event("input"));
+  setTimeout(() => downloadBtn?.click(), 350);
+  return true;
+}
+
+window.moriHandleIncomingSharedUrl = (raw: string) => handleIncomingSharedUrl(raw);
+
 if (App && typeof App.addListener === "function") {
   App.addListener("appUrlOpen", (data: { url?: string }) => {
     if (data.url) {
+      if (/^mori:\/\//i.test(data.url)) {
+        handleIncomingSharedUrl(data.url);
+        return;
+      }
       setIntentPending(false);
       setLastHandledLinkTime(Date.now());
       urlInput.value = data.url;
@@ -181,6 +226,10 @@ if (App && typeof App.addListener === "function") {
   if (typeof App.getLaunchUrl === "function") {
     App.getLaunchUrl().then((data: { url?: string } | undefined) => {
       if (data && data.url) {
+        if (/^mori:\/\//i.test(data.url)) {
+          handleIncomingSharedUrl(data.url);
+          return;
+        }
         setLastHandledLinkTime(Date.now());
         urlInput.value = data.url;
         urlInput.dispatchEvent(new Event("input"));
@@ -194,6 +243,8 @@ if (App && typeof App.addListener === "function") {
       try {
         checkAndMergePendingHistory();
       } catch (_) {}
+
+      window.MoriMainBridge?.requestPendingParseUrl?.();
 
       const loopSetting = localStorage.getItem("mori_loop") !== "false";
       const autoPaste = localStorage.getItem("mori_auto_paste") !== "false";
@@ -306,3 +357,4 @@ window.addEventListener("focus", () => {
 });
 
 setTimeout(() => checkAndMergePendingHistory(), 100);
+setTimeout(() => window.MoriMainBridge?.requestPendingParseUrl?.(), 800);
