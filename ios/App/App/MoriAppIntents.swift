@@ -12,14 +12,14 @@ struct ParseLinkIntent: AppIntent {
     static var openAppWhenRun: Bool = false
 
     @Parameter(title: "视频链接", description: "从抖音、B站、小红书、微博分享的链接或分享文案")
-    var url: String
+    var link: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("解析 \(\.$url)")
+        Summary("解析 \(\.$link)")
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        let result = await MoriIntentWebRunner.parse(rawText: url, timeout: 27.0)
+        let result = await MoriIntentWebRunner.parse(rawText: link, timeout: 27.0)
         return .result(value: result)
     }
 }
@@ -31,7 +31,7 @@ struct MoriAppShortcuts: AppShortcutsProvider {
             intent: ParseLinkIntent(),
             phrases: [
                 "用 \(.applicationName) 解析视频链接",
-                "用 \(.applicationName) 解析 \(\.$url)",
+                "用 \(.applicationName) 解析 \(\.$link)",
                 "Parse a video link with \(.applicationName)"
             ],
             shortTitle: "解析视频链接",
