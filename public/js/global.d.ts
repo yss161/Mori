@@ -14,6 +14,7 @@ interface Window {
   __MoriCoreScrapers?: any;
   __moriIntentParse?: (url: string) => Promise<string>;
   __moriIntentReady?: boolean;
+  MoriIntentBridge?: { finish?: (result: string) => void };
   __MORI_SHARE_URL?: string;
   __moriLastParsedUrl?: string;
   moriHandleIncomingSharedUrl?: (raw: string) => boolean | void;

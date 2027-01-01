@@ -50,6 +50,7 @@ final class MoriIntentWebRunner: NSObject, WKScriptMessageHandler, WKNavigationD
     private var session: URLSession?
     private var httpTasks: [String: URLSessionDataTask] = [:]
     private var loadCompletion: ((Error?) -> Void)?
+    private var parseCompletion: ((Result<String, Error>) -> Void)?
 
     @MainActor
     static func parse(rawText: String, timeout: TimeInterval) async -> String {
@@ -139,34 +140,30 @@ final class MoriIntentWebRunner: NSObject, WKScriptMessageHandler, WKNavigationD
         }
         let gate = ResumeGate()
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
-            DispatchQueue.main.asyncAfter(deadline: .now() + timeout) {
+            self.parseCompletion = { result in
                 gate.tryResume {
+                    continuation.resume(with: result)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + timeout) { [weak self] in
+                gate.tryResume {
+                    self?.parseCompletion = nil
                     continuation.resume(throwing: Self.makeError("解析超时（超过 27 秒），该平台可能需要更长的转换时间"))
                 }
             }
             Task { @MainActor in
                 do {
-                    let value = try await webView.callAsyncJavaScript(
-                        "return await window.__moriIntentParse(url);",
+                    // The JS page reports its JSON result back through the message handler;
+                    // don't rely on callAsyncJavaScript's bridged return value.
+                    _ = try await webView.callAsyncJavaScript(
+                        "window.__moriIntentParse(url);",
                         arguments: ["url": url],
                         in: nil,
                         in: .page
                     )
-                    let text: String
-                    if let string = value as? String {
-                        text = string
-                    } else if let object = value as? [String: Any],
-                              let data = try? JSONSerialization.data(withJSONObject: object),
-                              let string = String(data: data, encoding: .utf8) {
-                        text = string
-                    } else {
-                        text = Self.failureJSON(message: "解析返回了未知结果")
-                    }
-                    gate.tryResume {
-                        continuation.resume(returning: text)
-                    }
                 } catch {
                     gate.tryResume {
+                        self.parseCompletion = nil
                         continuation.resume(throwing: error)
                     }
                 }
@@ -186,6 +183,7 @@ final class MoriIntentWebRunner: NSObject, WKScriptMessageHandler, WKNavigationD
         webView = nil
         schemeHandler = nil
         loadCompletion = nil
+        parseCompletion = nil
     }
 
     // MARK: WKNavigationDelegate
@@ -213,7 +211,17 @@ final class MoriIntentWebRunner: NSObject, WKScriptMessageHandler, WKNavigationD
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.name == "moriIntentBridge",
               let body = message.body as? [String: Any],
-              (body["action"] as? String) == "http",
+              let action = body["action"] as? String else { return }
+
+        if action == "result" {
+            let result = body["result"] as? String ?? Self.failureJSON(message: "解析没有返回内容")
+            let completion = parseCompletion
+            parseCompletion = nil
+            completion?(.success(result))
+            return
+        }
+
+        guard action == "http",
               let reqId = body["reqId"] as? String,
               let requestString = body["request"] as? String,
               let requestData = requestString.data(using: .utf8),
@@ -282,6 +290,24 @@ final class MoriIntentWebRunner: NSObject, WKScriptMessageHandler, WKNavigationD
 
     private static let bridgeScript = """
     (function() {
+        try {
+            window.localStorage.getItem('__mori_probe__');
+        } catch (e) {
+            var mem = {};
+            var memoryStorage = {
+                getItem: function(k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; },
+                setItem: function(k, v) { mem[k] = String(v); },
+                removeItem: function(k) { delete mem[k]; },
+                clear: function() { mem = {}; },
+                key: function(i) { var keys = Object.keys(mem); return i >= 0 && i < keys.length ? keys[i] : null; }
+            };
+            Object.defineProperty(memoryStorage, 'length', {
+                get: function() { return Object.keys(mem).length; }
+            });
+            try {
+                Object.defineProperty(window, 'localStorage', { value: memoryStorage, configurable: true });
+            } catch (e2) {}
+        }
         window.__moriNativeCallbacks = window.__moriNativeCallbacks || {};
         window.MoriMainBridge = window.MoriMainBridge || {};
         window.MoriMainBridge.httpRequestAsync = function(reqJson, reqId) {
@@ -290,6 +316,14 @@ final class MoriIntentWebRunner: NSObject, WKScriptMessageHandler, WKNavigationD
                 reqId: String(reqId),
                 request: String(reqJson)
             });
+        };
+        window.MoriIntentBridge = {
+            finish: function(result) {
+                window.webkit.messageHandlers.moriIntentBridge.postMessage({
+                    action: 'result',
+                    result: String(result == null ? '' : result)
+                });
+            }
         };
     })();
     """

@@ -30,7 +30,7 @@ function normalizeDownload(item: any) {
   return out;
 }
 
-async function parseLink(rawText: string): Promise<string> {
+async function buildResult(rawText: string): Promise<string> {
   let platform = "unknown";
   try {
     const text = String(rawText || "").trim();
@@ -85,6 +85,19 @@ async function parseLink(rawText: string): Promise<string> {
   } catch (err) {
     return JSON.stringify({ status: false, platform, message: errorMessage(err) });
   }
+}
+
+async function parseLink(rawText: string): Promise<string> {
+  let output = "";
+  try {
+    output = await buildResult(rawText);
+  } catch (err) {
+    output = JSON.stringify({ status: false, platform: "unknown", message: errorMessage(err) });
+  }
+  try {
+    window.MoriIntentBridge?.finish?.(output);
+  } catch (_) {}
+  return output;
 }
 
 window.__moriIntentParse = parseLink;
