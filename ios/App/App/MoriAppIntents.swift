@@ -31,7 +31,6 @@ struct MoriAppShortcuts: AppShortcutsProvider {
             intent: ParseLinkIntent(),
             phrases: [
                 "用 \(.applicationName) 解析视频链接",
-                "用 \(.applicationName) 解析 \(\.$link)",
                 "Parse a video link with \(.applicationName)"
             ],
             shortTitle: "解析视频链接",
