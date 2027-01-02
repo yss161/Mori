@@ -348,3 +348,8 @@ window.addEventListener("focus", () => {
 
 setTimeout(() => checkAndMergePendingHistory(), 100);
 setTimeout(() => window.MoriMainBridge?.ensureLiveActivity?.(), 300);
+setTimeout(() => {
+  if (localStorage.getItem("mori_auto_paste") !== "false") {
+    runSilentPasteFromClipboard(false);
+  }
+}, 800);
