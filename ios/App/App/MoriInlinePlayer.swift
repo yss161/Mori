@@ -133,8 +133,8 @@ final class MoriStreamResourceLoader: NSObject, AVAssetResourceLoaderDelegate, U
 
         let dataRequest = loadingRequest.dataRequest
         let infoOnly = dataRequest == nil
-        let offset = dataRequest?.requestedOffset ?? 0
-        let length = dataRequest?.requestedLength ?? 0
+        let offset = Int64(dataRequest?.requestedOffset ?? 0)
+        let length = Int64(dataRequest?.requestedLength ?? 0)
 
         var request = URLRequest(url: realURL)
         request.httpMethod = "GET"
