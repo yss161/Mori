@@ -20,6 +20,7 @@
 		A2EDE6212BB44AC1E3E4C881 /* DownloadActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 652DB440002AECC9BD9B7693 /* DownloadActivityAttributes.swift */; };
 		99BCF54AB98A6DA98CE595D1 /* MoriDownloadSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E02350C5342A8DCDACCD5DF /* MoriDownloadSupport.swift */; };
 		D1A2B3C4D5E6F708192A3B4C /* DouyinWebDetailParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A2B3C4D5E6F708192A3B4D /* DouyinWebDetailParser.swift */; };
+		E2B3C4D5E6F708192A3B4C5C /* MoriInlinePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B3C4D5E6F708192A3B4C5D /* MoriInlinePlayer.swift */; };
 		0F0123FCCC007ADDFBD94D5F /* MoriWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C632726E92CB34C44BF3EA7 /* MoriWidgetBundle.swift */; };
 		0507AFE199147EFE6B22CEC5 /* MoriWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0D941D871D858466E3776912 /* MoriWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -66,6 +67,7 @@
 		652DB440002AECC9BD9B7693 /* DownloadActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadActivityAttributes.swift; sourceTree = "<group>"; };
 		8E02350C5342A8DCDACCD5DF /* MoriDownloadSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoriDownloadSupport.swift; sourceTree = "<group>"; };
 		D1A2B3C4D5E6F708192A3B4D /* DouyinWebDetailParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DouyinWebDetailParser.swift; sourceTree = "<group>"; };
+		E2B3C4D5E6F708192A3B4C5D /* MoriInlinePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoriInlinePlayer.swift; sourceTree = "<group>"; };
 		2C632726E92CB34C44BF3EA7 /* MoriWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoriWidgetBundle.swift; sourceTree = "<group>"; };
 		C85653E0A87533E8F2DDD7C9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		0D941D871D858466E3776912 /* MoriWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MoriWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -127,6 +129,7 @@
 				C4D0A1011FED79650016851F /* ChunkedDownloader.swift */,
 				8E02350C5342A8DCDACCD5DF /* MoriDownloadSupport.swift */,
 				D1A2B3C4D5E6F708192A3B4D /* DouyinWebDetailParser.swift */,
+				E2B3C4D5E6F708192A3B4C5D /* MoriInlinePlayer.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -314,6 +317,7 @@
 				29C8FBDCBA469F91D8472832 /* DownloadActivityAttributes.swift in Sources */,
 				99BCF54AB98A6DA98CE595D1 /* MoriDownloadSupport.swift in Sources */,
 				D1A2B3C4D5E6F708192A3B4C /* DouyinWebDetailParser.swift in Sources */,
+				E2B3C4D5E6F708192A3B4C5C /* MoriInlinePlayer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

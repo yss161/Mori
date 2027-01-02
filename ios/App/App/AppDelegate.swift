@@ -43,12 +43,20 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
     private weak var bridgeViewController: CAPBridgeViewController?
     private var downloads: [String: ChunkedDownloader] = [:]
     private var douyinParsers: [String: DouyinWebDetailParser] = [:]
+    private var inlinePlayer: MoriInlinePlayerController?
     private var downloadBackgroundTask: UIBackgroundTaskIdentifier = .invalid
 
     func attach(to vc: CAPBridgeViewController) {
         self.bridgeViewController = vc
         _ = vc.view
         guard let webView = vc.webView else { return }
+
+        inlinePlayer?.destroy()
+        let playerController = MoriInlinePlayerController(parentViewController: vc, webView: webView)
+        playerController.onEvent = { [weak self] id, event, message in
+            self?.sendInlinePlayerEvent(id: id, event: event, message: message)
+        }
+        inlinePlayer = playerController
 
         webView.configuration.userContentController.add(self, name: "moriNativeBridge")
         // iOS can drop the scene in the background and connect a new one, which attaches again
@@ -96,6 +104,23 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
             window.MoriMainBridge.douyinWebDetail = function(reqId, awemeId) {
                 window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'douyinWebDetail', reqId: String(reqId || ''), awemeId: String(awemeId || '') });
             };
+            window.MoriMainBridge.inlinePlay = function(config) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'inlinePlay', config: config || {} });
+            };
+            window.MoriMainBridge.inlineFrame = function(payload) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'inlineFrame', payload: payload || {} });
+            };
+            window.MoriMainBridge.inlineStop = function(id) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'inlineStop', id: String(id || '') });
+            };
+            window.MoriMainBridge.inlinePause = function(id) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'inlinePause', id: String(id || '') });
+            };
+            window.__moriInlinePlayerEvent = function(payload) {
+                try {
+                    window.dispatchEvent(new CustomEvent('mori_inline_player_event', { detail: payload || {} }));
+                } catch (e) {}
+            };
         })();
         """
         let userScript = WKUserScript(source: bridgeScript, injectionTime: .atDocumentStart, forMainFrameOnly: false)
@@ -141,6 +166,14 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
             ensureLiveActivity()
         } else if action == "douyinWebDetail", let reqId = dict["reqId"] as? String {
             parseDouyinWebDetail(reqId: reqId, awemeId: dict["awemeId"] as? String ?? "")
+        } else if action == "inlinePlay", let config = dict["config"] as? [String: Any] {
+            DispatchQueue.main.async { [weak self] in self?.inlinePlayer?.play(config: config) }
+        } else if action == "inlineFrame", let payload = dict["payload"] as? [String: Any] {
+            DispatchQueue.main.async { [weak self] in self?.inlinePlayer?.updateFrame(dict: payload) }
+        } else if action == "inlineStop", let id = dict["id"] as? String {
+            DispatchQueue.main.async { [weak self] in self?.inlinePlayer?.stop(id: id) }
+        } else if action == "inlinePause", let id = dict["id"] as? String {
+            DispatchQueue.main.async { [weak self] in self?.inlinePlayer?.pause(id: id) }
         }
     }
 
@@ -249,6 +282,12 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
         guard let data = try? JSONSerialization.data(withJSONObject: result), let json = String(data: data, encoding: .utf8) else { return }
         let safeReqId = reqId.replacingOccurrences(of: "'", with: "")
         evaluate("(function(){var c=window.__moriNativeCallbacks||{},cb=c['\(safeReqId)'];delete c['\(safeReqId)'];if(cb)cb(JSON.stringify(\(json)));})()")
+    }
+
+    private func sendInlinePlayerEvent(id: String, event: String, message: String) {
+        let payload: [String: Any] = ["id": id, "event": event, "message": message]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload), let json = String(data: data, encoding: .utf8) else { return }
+        evaluate("window.__moriInlinePlayerEvent && window.__moriInlinePlayerEvent(\(json))")
     }
 
     private func evaluate(_ js: String) {

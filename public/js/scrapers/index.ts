@@ -218,6 +218,12 @@ function buildDouyinQualityDownloads(detail: any): any[] {
       type: `MP4 ${item.label}${suffix}`,
       url: item.url,
       quality: qualityParts.join(" · "),
+      resolution: item.label,
+      dimensions: `${item.width}×${item.height}`,
+      fps: item.fps || undefined,
+      codec: item.isHevc ? "HEVC" : "H.264",
+      bitrateMbps: item.bitRate > 0 ? Number((item.bitRate / 1000000).toFixed(1)) : undefined,
+      fileSize: item.dataSize > 0 ? item.dataSize : undefined,
       isMirror: false,
       headers: { Referer: "https://www.douyin.com/" },
     };
@@ -281,6 +287,9 @@ function upgradeDouyinFallbackResult(res: any): any {
         url: parsed.toString(),
         type: "MP4 1080P",
         quality: "1080×1920 · 兜底",
+        resolution: "1080P",
+        dimensions: "1080×1920",
+        extra: "兜底",
         headers: { ...(dl.headers || {}), Referer: "https://www.douyin.com/" },
       };
     } catch (_) {

@@ -3,6 +3,15 @@ import { translations, t } from "../i18n/index.ts";
 import { createVideoPlayer } from "../components/player.ts";
 import type { PlayerSource } from "../components/player.ts";
 import {
+  createNativeInlinePlayer,
+  isNativeInlineVideoSource,
+  type NativeInlinePlayerSource,
+} from "../components/nativeInlinePlayer.ts";
+import {
+  parseMediaQualityMeta,
+  type MediaQualityMeta,
+} from "./mediaMeta.ts";
+import {
   truncate,
   showToast,
   stopAllMedia,
@@ -34,6 +43,13 @@ import { ensurePdfLib } from "../utils/pdfHelper.ts";
 export type MediaItem = PlayerSource & {
   url: string;
   quality?: string;
+  resolution?: string;
+  dimensions?: string;
+  fps?: number;
+  codec?: string;
+  bitrateMbps?: number;
+  fileSize?: number;
+  extra?: string;
   isMirror?: boolean;
   isLive?: boolean;
   file?: { path?: string; uri?: string };
@@ -51,10 +67,71 @@ type PlayerContainer = HTMLElement & {
   _cleanup?: () => void;
 };
 
+const DOWNLOAD_ICON_SVG = `<svg class="dl-badge-icon" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>`;
+
+function buildDownloadChips(meta: MediaQualityMeta, fallbackText = "") {
+  const chips: string[] = [];
+  if (meta.resolution) {
+    const resolutionText = meta.dimensions
+      ? `${meta.resolution} · ${meta.dimensions}`
+      : meta.resolution;
+    chips.push(
+      `<span class="dl-meta-chip dl-chip-res">${escapeHtml(resolutionText)}</span>`,
+    );
+  } else if (meta.format) {
+    chips.push(
+      `<span class="dl-meta-chip dl-chip-format">${escapeHtml(meta.format)}</span>`,
+    );
+  }
+  if (meta.fps) {
+    chips.push(
+      `<span class="dl-meta-chip dl-chip-fps">${escapeHtml(meta.fps)}</span>`,
+    );
+  }
+  if (meta.codec) {
+    chips.push(
+      `<span class="dl-meta-chip dl-chip-codec">${escapeHtml(meta.codec)}</span>`,
+    );
+  }
+  if (meta.bitrate) {
+    chips.push(
+      `<span class="dl-meta-chip dl-chip-bitrate">${escapeHtml(meta.bitrate)}</span>`,
+    );
+  }
+  if (meta.size) {
+    chips.push(
+      `<span class="dl-meta-chip dl-chip-size">${escapeHtml(meta.size)}</span>`,
+    );
+  }
+  for (const extra of meta.extras) {
+    chips.push(
+      `<span class="dl-meta-chip dl-chip-extra">${escapeHtml(extra)}</span>`,
+    );
+  }
+  if (chips.length === 0 && fallbackText) {
+    chips.push(
+      `<span class="dl-meta-chip dl-chip-format">${escapeHtml(fallbackText)}</span>`,
+    );
+  }
+  return chips.join("");
+}
+
+function buildDownloadRowContent(
+  meta: MediaQualityMeta,
+  downloadLabel: string,
+  fallbackText = "",
+) {
+  return `
+    <div class="dl-meta-chips">${buildDownloadChips(meta, fallbackText)}</div>
+    <div class="dl-badge">${DOWNLOAD_ICON_SVG}<span>${escapeHtml(downloadLabel)}</span></div>
+  `;
+}
+
 export function renderMediaSlides(
   container: HTMLElement,
   items: MediaItem[],
   resultThumbnail?: string | null,
+  previewFallbacks: MediaItem[] = [],
 ) {
   if (!container) return;
 
@@ -127,6 +204,22 @@ export function renderMediaSlides(
       dl.url.startsWith("file://") ||
       dl.url.startsWith("content://");
 
+    const createSlidePlayer = (item: MediaItem, itemIndex: number) => {
+      const nativeSource = item as NativeInlinePlayerSource;
+      if (isNativeInlineVideoSource(nativeSource)) {
+        const fallbacks = previewFallbacks.filter(
+          (candidate) =>
+            candidate !== item && isNativeInlineVideoSource(candidate as NativeInlinePlayerSource),
+        );
+        return createNativeInlinePlayer(
+          nativeSource,
+          resultThumbnail,
+          fallbacks as NativeInlinePlayerSource[],
+        );
+      }
+      return createVideoPlayer(item, itemIndex, resultThumbnail);
+    };
+
     if (isVideo) {
       if (isDataSaver && !isLocal) {
         const placeholder = document.createElement("div");
@@ -140,12 +233,12 @@ export function renderMediaSlides(
         placeholder.style.cursor = "pointer";
         placeholder.onclick = () => {
           slide.removeChild(placeholder);
-          const playerContainer = createVideoPlayer(dl, index, resultThumbnail);
+          const playerContainer = createSlidePlayer(dl, index);
           slide.appendChild(playerContainer);
         };
         slide.appendChild(placeholder);
       } else {
-        const playerContainer = createVideoPlayer(dl, index, resultThumbnail);
+        const playerContainer = createSlidePlayer(dl, index);
         slide.appendChild(playerContainer);
       }
     } else if (isAudio) {
@@ -663,6 +756,8 @@ export function renderResult(result: ScraperResult, originalUrl: string) {
       (dl) => dl.type === "IMAGE" || dl.type === "PHOTO" || dl.isLive,
     );
 
+  let douyinPreviewFallbacks: MediaItem[] = [];
+
   if (isDouyin) {
     const hasPhoto = sliderItems.some((dl) => {
       const type = (dl.type || "").toUpperCase();
@@ -674,12 +769,16 @@ export function renderResult(result: ScraperResult, originalUrl: string) {
         return type.includes("PHOTO") || type.includes("IMAGE");
       });
     } else {
-      const nonMirror = sliderItems.find((dl) => !dl.isMirror);
-      sliderItems = nonMirror
-        ? [nonMirror]
-        : sliderItems.length > 0
-          ? [sliderItems[0]]
-          : [];
+      const videoItems = sliderItems.filter((dl) => {
+        const type = (dl.type || "").toUpperCase();
+        return type.includes("MP4") || type.includes("VIDEO") || /\d+P/i.test(type);
+      });
+      const nonMirror =
+        videoItems[0] ||
+        sliderItems.find((dl) => !dl.isMirror) ||
+        sliderItems[0];
+      sliderItems = nonMirror ? [nonMirror] : [];
+      douyinPreviewFallbacks = videoItems.length > 0 ? videoItems : sliderItems;
     }
   } else if (isBilibili || isRedNoteVideo || isTwitterVideo || isTikTokVideo) {
     const firstItem = sliderItems.find((dl) => !dl.isMirror) || sliderItems[0];
@@ -696,7 +795,12 @@ export function renderResult(result: ScraperResult, originalUrl: string) {
       ));
 
   if (sliderItems.length > 0 && !isSinglePreview) {
-    renderMediaSlides(slidesWrapper, sliderItems, result.thumbnail);
+    renderMediaSlides(
+      slidesWrapper,
+      sliderItems,
+      result.thumbnail,
+      isDouyin ? douyinPreviewFallbacks : [],
+    );
     if (sliderItems.length > 1) {
       sliderNav?.classList.remove("hidden");
     } else {
@@ -1177,15 +1281,28 @@ export function renderResult(result: ScraperResult, originalUrl: string) {
         btn.classList.add("dl-track-item");
         btn.innerHTML = `<span class="track-title">${escapeHtml(cleanType)}</span><div class="dl-badge">${translations[currentLang]["label-download"]}</div>`;
       } else {
-        const label = dl.quality ? `${cleanType} - ${dl.quality}` : cleanType;
-        btn.innerHTML = `<div>${translations[currentLang]["label-download"]} ${index + 1}</div><span>${escapeHtml(label)}</span>`;
-      }
-      // Few options only: one HEAD request per link (#52)
-      if (!isTrackItem && result.downloads.length <= 10) {
-        getRemoteSizeLabel(dl.url, result.sourceUrl || originalUrl, dl.headers).then((size) => {
-          const span = btn.querySelector("span");
-          if (size && span) span.textContent += ` · ${size}`;
-        });
+        const meta = parseMediaQualityMeta(dl);
+        btn.classList.add("dl-meta-item");
+        btn.innerHTML = buildDownloadRowContent(
+          meta,
+          translations[currentLang]["label-download"],
+          cleanType || dl.quality || "",
+        );
+
+        // Few options only: one HEAD request per link (#52)
+        if (result.downloads.length <= 10 && !meta.size) {
+          getRemoteSizeLabel(dl.url, result.sourceUrl || originalUrl, dl.headers).then((size) => {
+            if (!size) return;
+            const chips = btn.querySelector<HTMLElement>(".dl-meta-chips");
+            if (!chips || chips.querySelector(".dl-chip-size")) return;
+            const chip = document.createElement("span");
+            chip.className = "dl-meta-chip dl-chip-size";
+            chip.textContent = size;
+            const firstExtra = chips.querySelector(".dl-chip-extra");
+            if (firstExtra) chips.insertBefore(chip, firstExtra);
+            else chips.appendChild(chip);
+          });
+        }
       }
 
       btn.addEventListener("click", async (e) => {
