@@ -42,6 +42,7 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
     static let shared = MoriBridgeManager()
     private weak var bridgeViewController: CAPBridgeViewController?
     private var downloads: [String: ChunkedDownloader] = [:]
+    private var douyinParsers: [String: DouyinWebDetailParser] = [:]
     private var downloadBackgroundTask: UIBackgroundTaskIdentifier = .invalid
 
     func attach(to vc: CAPBridgeViewController) {
@@ -92,6 +93,9 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
             window.MoriMainBridge.ensureLiveActivity = function() {
                 window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'ensureLiveActivity' });
             };
+            window.MoriMainBridge.douyinWebDetail = function(reqId, awemeId) {
+                window.webkit.messageHandlers.moriNativeBridge.postMessage({ action: 'douyinWebDetail', reqId: String(reqId || ''), awemeId: String(awemeId || '') });
+            };
         })();
         """
         let userScript = WKUserScript(source: bridgeScript, injectionTime: .atDocumentStart, forMainFrameOnly: false)
@@ -135,6 +139,8 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
             )
         } else if action == "ensureLiveActivity" {
             ensureLiveActivity()
+        } else if action == "douyinWebDetail", let reqId = dict["reqId"] as? String {
+            parseDouyinWebDetail(reqId: reqId, awemeId: dict["awemeId"] as? String ?? "")
         }
     }
 
@@ -217,6 +223,32 @@ final class MoriBridgeManager: NSObject, WKScriptMessageHandler {
         guard let data = try? JSONSerialization.data(withJSONObject: result), let json = String(data: data, encoding: .utf8) else { return }
         evaluate("(function(){var c=window.__moriNativeCallbacks||{},cb=c['\(reqId)'];delete c['\(reqId)'];if(cb)cb(JSON.stringify(\(json)));})()")
         DispatchQueue.main.async { self.downloads[reqId] = nil }
+    }
+
+    private func parseDouyinWebDetail(reqId: String, awemeId: String) {
+        let cleanId = awemeId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanId.isEmpty,
+              cleanId.range(of: "^[0-9]{10,24}$", options: .regularExpression) != nil else {
+            sendDouyinWebDetailResult(reqId, ["ok": false, "error": "Invalid aweme id"])
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            let hostView = self.bridgeViewController?.view.window ?? self.bridgeViewController?.view
+            let parser = DouyinWebDetailParser(hostView: hostView)
+            self.douyinParsers[reqId] = parser
+            parser.start(awemeId: cleanId) { [weak self] result in
+                guard let self = self else { return }
+                self.douyinParsers[reqId] = nil
+                self.sendDouyinWebDetailResult(reqId, result)
+            }
+        }
+    }
+
+    private func sendDouyinWebDetailResult(_ reqId: String, _ result: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: result), let json = String(data: data, encoding: .utf8) else { return }
+        let safeReqId = reqId.replacingOccurrences(of: "'", with: "")
+        evaluate("(function(){var c=window.__moriNativeCallbacks||{},cb=c['\(safeReqId)'];delete c['\(safeReqId)'];if(cb)cb(JSON.stringify(\(json)));})()")
     }
 
     private func evaluate(_ js: String) {
