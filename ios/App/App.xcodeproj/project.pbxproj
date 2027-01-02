@@ -19,22 +19,12 @@
 		29C8FBDCBA469F91D8472832 /* DownloadActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 652DB440002AECC9BD9B7693 /* DownloadActivityAttributes.swift */; };
 		A2EDE6212BB44AC1E3E4C881 /* DownloadActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 652DB440002AECC9BD9B7693 /* DownloadActivityAttributes.swift */; };
 		99BCF54AB98A6DA98CE595D1 /* MoriDownloadSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E02350C5342A8DCDACCD5DF /* MoriDownloadSupport.swift */; };
-		441CC9D455345A4A8F943A82 /* MoriAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0A23381AF4AF7867FF5EA52 /* MoriAppIntents.swift */; };
-		BC60CC336E29B08ACE56063F /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E00C995F560762033480B14 /* ShareViewController.swift */; };
 		0F0123FCCC007ADDFBD94D5F /* MoriWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C632726E92CB34C44BF3EA7 /* MoriWidgetBundle.swift */; };
-		5F78CDE867E5853FBEA58D86 /* MoriShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 94BE7EB279CCF305E556CA22 /* MoriShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0507AFE199147EFE6B22CEC5 /* MoriWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0D941D871D858466E3776912 /* MoriWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 
 /* Begin PBXContainerItemProxy section */
-		8621DD59B686D7F0C5B0FB2D /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 2998398319A43398CD18CBE0;
-			remoteInfo = MoriShare;
-		};
 		27DEE3DE28BB552C8A46911D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
@@ -51,7 +41,6 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				5F78CDE867E5853FBEA58D86 /* MoriShare.appex in Embed App Extensions */,
 				0507AFE199147EFE6B22CEC5 /* MoriWidget.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
@@ -75,12 +64,8 @@
 		FC68EB0AF532CFC21C3344DD /* Pods-App.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.debug.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.debug.xcconfig"; sourceTree = "<group>"; };
 		652DB440002AECC9BD9B7693 /* DownloadActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadActivityAttributes.swift; sourceTree = "<group>"; };
 		8E02350C5342A8DCDACCD5DF /* MoriDownloadSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoriDownloadSupport.swift; sourceTree = "<group>"; };
-		A0A23381AF4AF7867FF5EA52 /* MoriAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoriAppIntents.swift; sourceTree = "<group>"; };
-		8E00C995F560762033480B14 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
-		F464F9D82B1D3D446638C220 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		2C632726E92CB34C44BF3EA7 /* MoriWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoriWidgetBundle.swift; sourceTree = "<group>"; };
 		C85653E0A87533E8F2DDD7C9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		94BE7EB279CCF305E556CA22 /* MoriShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MoriShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		0D941D871D858466E3776912 /* MoriWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MoriWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -90,13 +75,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		D2D83F4EFF370D0CCF977759 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -123,7 +101,6 @@
 			children = (
 				504EC3061FED79650016851F /* App */,
 				BC4E9BE27FE79A75472CD249 /* Shared */,
-				3563137743DACA3606255D3A /* MoriShare */,
 				6DAB60E62D449E55C7F3B2F8 /* MoriWidget */,
 				504EC3051FED79650016851F /* Products */,
 				7F8756D8B27F46E3366F6CEA /* Pods */,
@@ -135,7 +112,6 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
-				94BE7EB279CCF305E556CA22 /* MoriShare.appex */,
 				0D941D871D858466E3776912 /* MoriWidget.appex */,
 			);
 			name = Products;
@@ -148,7 +124,6 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				C4D0A1011FED79650016851F /* ChunkedDownloader.swift */,
 				8E02350C5342A8DCDACCD5DF /* MoriDownloadSupport.swift */,
-				A0A23381AF4AF7867FF5EA52 /* MoriAppIntents.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -174,15 +149,6 @@
 				652DB440002AECC9BD9B7693 /* DownloadActivityAttributes.swift */,
 			);
 			path = Shared;
-			sourceTree = "<group>";
-		};
-		3563137743DACA3606255D3A /* MoriShare */ = {
-			isa = PBXGroup;
-			children = (
-				8E00C995F560762033480B14 /* ShareViewController.swift */,
-				F464F9D82B1D3D446638C220 /* Info.plist */,
-			);
-			path = MoriShare;
 			sourceTree = "<group>";
 		};
 		6DAB60E62D449E55C7F3B2F8 /* MoriWidget */ = {
@@ -211,30 +177,12 @@
 			buildRules = (
 			);
 			dependencies = (
-				519C0FA20EFA01B8BAA29FC6 /* PBXTargetDependency */,
 				8F675580163AA08FD3ED963B /* PBXTargetDependency */,
 			);
 			name = App;
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
-		};
-		2998398319A43398CD18CBE0 /* MoriShare */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 0BC3FCB8D04AE847F23BFA4D /* Build configuration list for PBXNativeTarget "MoriShare" */;
-			buildPhases = (
-				3BE63829F4EFCF01310BA50C /* Sources */,
-				D2D83F4EFF370D0CCF977759 /* Frameworks */,
-				DA0D369C93196F2DDFB00B72 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = MoriShare;
-			productName = MoriShare;
-			productReference = 94BE7EB279CCF305E556CA22 /* MoriShare.appex */;
-			productType = "com.apple.product-type.app-extension";
 		};
 		A17A828D1D6BB2A53861BD06 /* MoriWidget */ = {
 			isa = PBXNativeTarget;
@@ -267,10 +215,6 @@
 						LastSwiftMigration = 1100;
 						ProvisioningStyle = Manual;
 					};
-					2998398319A43398CD18CBE0 = {
-						CreatedOnToolsVersion = 15.0;
-						ProvisioningStyle = Manual;
-					};
 					A17A828D1D6BB2A53861BD06 = {
 						CreatedOnToolsVersion = 15.0;
 						ProvisioningStyle = Manual;
@@ -293,7 +237,6 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
-				2998398319A43398CD18CBE0 /* MoriShare */,
 				A17A828D1D6BB2A53861BD06 /* MoriWidget */,
 			);
 		};
@@ -310,13 +253,6 @@
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		DA0D369C93196F2DDFB00B72 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -374,15 +310,6 @@
 				C4D0A1021FED79650016851F /* ChunkedDownloader.swift in Sources */,
 				29C8FBDCBA469F91D8472832 /* DownloadActivityAttributes.swift in Sources */,
 				99BCF54AB98A6DA98CE595D1 /* MoriDownloadSupport.swift in Sources */,
-				441CC9D455345A4A8F943A82 /* MoriAppIntents.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		3BE63829F4EFCF01310BA50C /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				BC60CC336E29B08ACE56063F /* ShareViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -398,11 +325,6 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		519C0FA20EFA01B8BAA29FC6 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 2998398319A43398CD18CBE0 /* MoriShare */;
-			targetProxy = 8621DD59B686D7F0C5B0FB2D /* PBXContainerItemProxy */;
-		};
 		8F675580163AA08FD3ED963B /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = A17A828D1D6BB2A53861BD06 /* MoriWidget */;
@@ -582,52 +504,6 @@
 			};
 			name = Release;
 		};
-		EE947DE9EEABBA920FCE0BE5 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_IDENTITY = "Don't Code Sign";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 30;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = MoriShare/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 4.10.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.yss161.mori.share;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				SKIP_INSTALL = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		116118ABB5AB15BD00594674 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				APPLICATION_EXTENSION_API_ONLY = YES;
-				CODE_SIGN_IDENTITY = "Don't Code Sign";
-				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 30;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = NO;
-				INFOPLIST_FILE = MoriShare/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks";
-				MARKETING_VERSION = 4.10.1;
-				PRODUCT_BUNDLE_IDENTIFIER = com.yss161.mori.share;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				PROVISIONING_PROFILE_SPECIFIER = "";
-				SKIP_INSTALL = YES;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Release;
-		};
 		88B2A69746E0F350B2001C6B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -691,15 +567,6 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		0BC3FCB8D04AE847F23BFA4D /* Build configuration list for PBXNativeTarget "MoriShare" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				EE947DE9EEABBA920FCE0BE5 /* Debug */,
-				116118ABB5AB15BD00594674 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

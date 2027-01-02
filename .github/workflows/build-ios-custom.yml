@@ -1,4 +1,4 @@
-name: Build Custom iOS IPA (Share Extension + Shortcuts + Live Activity)
+name: Build Custom iOS IPA (Live Activity)
 
 on:
   workflow_dispatch:
@@ -49,8 +49,8 @@ jobs:
           APP_PATH="build/Mori.xcarchive/Products/Applications/App.app"
           ls -la "$APP_PATH"
           ls -la "$APP_PATH/PlugIns"
-          test -d "$APP_PATH/PlugIns/MoriShare.appex"
           test -d "$APP_PATH/PlugIns/MoriWidget.appex"
+          test ! -d "$APP_PATH/PlugIns/MoriShare.appex"
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
           mkdir -p dist-assets
@@ -60,7 +60,7 @@ jobs:
       - name: Upload iOS Artifact
         uses: actions/upload-artifact@v7
         with:
-          name: Mori-iOS-Custom-Unsigned-IPA
+          name: Mori-iOS-LiveActivity-Unsigned-IPA
           path: dist-assets/*.ipa
 
       - name: Upload Release Asset (iOS)

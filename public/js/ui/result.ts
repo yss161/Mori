@@ -1090,18 +1090,6 @@ export function renderResult(result: ScraperResult, originalUrl: string) {
             ).replace("${count}", total as unknown as string);
             showToast(completeMsg);
 
-            if (
-              localStorage.getItem("mori_notifications") !== "false" &&
-              window.MoriMainBridge?.showCompleteNotification
-            ) {
-              try {
-                window.MoriMainBridge.showCompleteNotification(
-                  result.title || "Playlist",
-                  t("notif-all-downloaded", { total }),
-                );
-              } catch (_) {}
-            }
-
             if (titleSpan) titleSpan.textContent = titleText;
             if (badgeEl) {
               badgeEl.textContent = countText;
@@ -1560,17 +1548,6 @@ export async function exportGalleryToPdf(
             }),
           );
 
-          if (
-            localStorage.getItem("mori_notifications") !== "false" &&
-            window.MoriMainBridge?.showCompleteNotification
-          ) {
-            try {
-              window.MoriMainBridge.showCompleteNotification(
-                "PDF Gallery Complete ✓",
-                targetPdfPath,
-              );
-            } catch (e) {}
-          }
         } catch (fsErr) {
           console.error("FS Error:", fsErr);
           showToast(translations[currentLang]["toast-storage-error"]);
@@ -1622,14 +1599,12 @@ export async function exportGalleryToPdf(
         ": " +
         ((err as Error).message.includes("memory") ? "Out of memory" : (err as Error).message),
     );
-    if (
-      localStorage.getItem("mori_notifications") !== "false" &&
-      window.MoriMainBridge?.showFailedNotification
-    ) {
-      try {
-        window.MoriMainBridge.showFailedNotification("PDF Export", (err as Error).message);
-      } catch (e) {}
-    }
+    try {
+      window.MoriMainBridge?.failDownloadService?.(
+        "PDF Export",
+        (err as Error).message,
+      );
+    } catch (e) {}
   } finally {
     if (typeof releaseWakeLock === "function") releaseWakeLock();
     if (window.MoriMainBridge?.stopDownloadService) {

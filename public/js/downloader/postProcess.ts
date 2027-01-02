@@ -90,21 +90,6 @@ export async function handlePostDownload({
     }
   }
 
-  const displayFolder = targetFolder.startsWith("/") ? targetFolder : `/${targetFolder}`;
-
-  if (
-    !window._moriPlaylistDownloading &&
-    localStorage.getItem("mori_notifications") !== "false" &&
-    window.MoriMainBridge?.showCompleteNotification
-  ) {
-    try {
-      window.MoriMainBridge.showCompleteNotification(
-        effectiveTitle,
-        `${displayFolder}/${fileName}`,
-      );
-    } catch (_) {}
-  }
-
   setTimeout(() => {
     if (btn && !window._moriPlaylistDownloading) {
       btn.disabled = false;

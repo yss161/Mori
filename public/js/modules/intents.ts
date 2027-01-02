@@ -9,7 +9,6 @@ import {
   showToast,
   stopAllMedia,
   pauseAllMedia,
-  checkWifiOnlyGuard,
 } from "../utils/index.ts";
 import {
   isBatchMode,
@@ -32,7 +31,27 @@ import { renderHistory } from "../ui.ts";
 import { safeSetHistory, getHistory } from "./history.ts";
 import { onHistoryItemClick, onHistoryDeleteClick } from "./history.ts";
 
-export async function handlePasteFromClipboard(isSilent = false) {
+let lastSilentPasteUrl = "";
+let silentPasteBusy = false;
+
+async function runSilentPasteFromClipboard(forceAnalyze = false) {
+  if (silentPasteBusy) return;
+  silentPasteBusy = true;
+  try {
+    await handlePasteFromClipboard(true, forceAnalyze);
+  } finally {
+    silentPasteBusy = false;
+  }
+}
+
+function isLiveActivityPasteUrl(raw: string): boolean {
+  return /^mori:\/\/paste(\/|\?|$)/i.test(String(raw || "").trim());
+}
+
+export async function handlePasteFromClipboard(
+  isSilent = false,
+  forceAnalyze = false,
+) {
   try {
     let text = "";
     if (window.Capacitor?.isNativePlatform?.() && Clipboard) {
@@ -72,7 +91,24 @@ export async function handlePasteFromClipboard(isSilent = false) {
           return;
         } else {
           const valueToSet = normalized || trimmed;
-          if (urlInput.value.trim() === valueToSet) return;
+          const sameInput = urlInput.value.trim() === valueToSet;
+
+          // Silent open/resume (including tapping the Live Activity): a link in
+          // the clipboard jumps straight to parsing. The same clipboard link is
+          // only handled once until the result is closed or the input changes.
+          if (isSilent) {
+            if (sameInput && valueToSet === lastSilentPasteUrl) return;
+            lastSilentPasteUrl = valueToSet;
+            if (!sameInput) {
+              urlInput.value = valueToSet;
+              urlInput.dispatchEvent(new Event("input"));
+              triggerHaptic("light");
+            }
+            setTimeout(() => downloadBtn?.click(), forceAnalyze ? 250 : 350);
+            return;
+          }
+
+          if (sameInput) return;
           urlInput.value = valueToSet;
           urlInput.dispatchEvent(new Event("input"));
           triggerHaptic("light");
@@ -82,24 +118,15 @@ export async function handlePasteFromClipboard(isSilent = false) {
           localStorage.getItem("mori_auto_analyze") === "true";
         if (autoAnalyze) {
           setTimeout(() => downloadBtn?.click(), 300);
-        } else if (isSilent) {
-          const autoDownload =
-            localStorage.getItem("mori_auto_download") === "true";
-          if (autoDownload) {
-            const canAuto = await checkWifiOnlyGuard();
-            if (canAuto) {
-              setTimeout(() => downloadBtn.click(), 500);
-            }
-          }
         }
-      } else if (!isSilent) {
+      } else if (!isSilent || forceAnalyze) {
         showToast(translations[currentLang]["toast-no-link"]);
       }
-    } else if (!isSilent) {
+    } else if (!isSilent || forceAnalyze) {
       showToast(translations[currentLang]["toast-clipboard-empty"]);
     }
   } catch (e) {
-    if (!isSilent)
+    if (!isSilent || forceAnalyze)
       showToast(translations[currentLang]["toast-clipboard-empty"]);
   }
 }
@@ -163,56 +190,18 @@ closeResult?.addEventListener("click", () => {
     stopAllMedia(slidesWrapper);
   }
   resultSection!.classList.add("hidden");
-  window.__moriLastParsedUrl = "";
+  lastSilentPasteUrl = "";
   const supportedSection = document.querySelector(".supported-section");
   if (supportedSection) supportedSection.classList.remove("hidden");
 });
 
-let lastSharedHandledUrl = "";
-let lastSharedHandledAt = 0;
-
-function extractSharedUrl(raw: string): string {
-  const text = String(raw || "").trim();
-  if (!text) return "";
-  if (/^mori:\/\//i.test(text)) {
-    try {
-      const parsed = new URL(text);
-      const target = parsed.searchParams.get("url");
-      if (target) return target.trim();
-    } catch (_) {}
-    return "";
-  }
-  if (/^https?:\/\//i.test(text)) return text;
-  return normalizeLooseUrl(text) || "";
-}
-
-export function handleIncomingSharedUrl(raw: string): boolean {
-  const url = extractSharedUrl(raw);
-  if (!url) return false;
-  const now = Date.now();
-  if (url === lastSharedHandledUrl && now - lastSharedHandledAt < 2500) {
-    return true;
-  }
-  lastSharedHandledUrl = url;
-  lastSharedHandledAt = now;
-  setIntentPending(false);
-  setLastHandledLinkTime(now);
-  if (window.__moriLastParsedUrl === url) {
-    return true;
-  }
-  urlInput.value = url;
-  urlInput.dispatchEvent(new Event("input"));
-  setTimeout(() => downloadBtn?.click(), 350);
-  return true;
-}
-
-window.moriHandleIncomingSharedUrl = (raw: string) => handleIncomingSharedUrl(raw);
-
 if (App && typeof App.addListener === "function") {
   App.addListener("appUrlOpen", (data: { url?: string }) => {
     if (data.url) {
-      if (/^mori:\/\//i.test(data.url)) {
-        handleIncomingSharedUrl(data.url);
+      if (isLiveActivityPasteUrl(data.url)) {
+        setIntentPending(false);
+        setLastHandledLinkTime(Date.now());
+        runSilentPasteFromClipboard(true);
         return;
       }
       setIntentPending(false);
@@ -226,8 +215,10 @@ if (App && typeof App.addListener === "function") {
   if (typeof App.getLaunchUrl === "function") {
     App.getLaunchUrl().then((data: { url?: string } | undefined) => {
       if (data && data.url) {
-        if (/^mori:\/\//i.test(data.url)) {
-          handleIncomingSharedUrl(data.url);
+        if (isLiveActivityPasteUrl(data.url)) {
+          setIntentPending(false);
+          setLastHandledLinkTime(Date.now());
+          runSilentPasteFromClipboard(true);
           return;
         }
         setLastHandledLinkTime(Date.now());
@@ -244,9 +235,8 @@ if (App && typeof App.addListener === "function") {
         checkAndMergePendingHistory();
       } catch (_) {}
 
-      window.MoriMainBridge?.requestPendingParseUrl?.();
+      window.MoriMainBridge?.ensureLiveActivity?.();
 
-      const loopSetting = localStorage.getItem("mori_loop") !== "false";
       const autoPaste = localStorage.getItem("mori_auto_paste") !== "false";
       if (autoPaste) {
         setIntentPending(true); // Assume a share might be coming
@@ -256,7 +246,7 @@ if (App && typeof App.addListener === "function") {
           const timeSinceShared = Date.now() - lastHandledLinkTime;
           // Only paste if NO share intent arrived during this window
           if (isIntentPending && timeSinceShared > 1000) {
-            handlePasteFromClipboard(true);
+            runSilentPasteFromClipboard(false);
           }
           setIntentPending(false);
         }, 300);
@@ -357,4 +347,4 @@ window.addEventListener("focus", () => {
 });
 
 setTimeout(() => checkAndMergePendingHistory(), 100);
-setTimeout(() => window.MoriMainBridge?.requestPendingParseUrl?.(), 800);
+setTimeout(() => window.MoriMainBridge?.ensureLiveActivity?.(), 300);

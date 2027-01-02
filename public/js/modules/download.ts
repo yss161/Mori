@@ -565,15 +565,6 @@ downloadBtn.addEventListener("click", async () => {
 
   if (!(await enforceNetworkGuards())) return;
 
-  window.__moriLastParsedUrl = "";
-  window.MoriMainBridge?.beginParseService?.(url);
-  let parseServiceFinished = false;
-  const finishParseService = (success: boolean, title?: string) => {
-    if (parseServiceFinished) return;
-    parseServiceFinished = true;
-    window.MoriMainBridge?.finishParseService?.(success, title || "", url);
-  };
-
   const supportedSection = document.querySelector(".supported-section");
   resultSection!.classList.add("hidden");
   if (supportedSection) supportedSection.classList.add("hidden");
@@ -588,7 +579,6 @@ downloadBtn.addEventListener("click", async () => {
   let analyzeCancelled = false;
   const cancelAnalyzeHandler = () => {
     analyzeCancelled = true;
-    finishParseService(false);
     downloadBtn.classList.remove("is-cancelling");
     downloadBtn.disabled = false;
     downloadBtn.textContent =
@@ -637,8 +627,6 @@ downloadBtn.addEventListener("click", async () => {
 
     if (data && data.status) {
       downloadBtn.removeEventListener("click", cancelAnalyzeHandler);
-      window.__moriLastParsedUrl = url;
-      finishParseService(true, data.result?.title || "");
       const history = getHistory<{ url: string; localFiles?: { type?: string; path: string }[] }>();
       const existing = history.find(
         (item: { url: string }) => cleanUrl(item.url) === cleanUrl(url),
@@ -685,7 +673,6 @@ downloadBtn.addEventListener("click", async () => {
       }
     } else {
       downloadBtn.removeEventListener("click", cancelAnalyzeHandler);
-      finishParseService(false);
       handleScrapeError(data, data?.statusCode);
       hideLoader(3000);
       if (supportedSection) supportedSection.classList.remove("hidden");
@@ -693,7 +680,6 @@ downloadBtn.addEventListener("click", async () => {
     }
   } catch (err) {
     downloadBtn.removeEventListener("click", cancelAnalyzeHandler);
-    finishParseService(false);
     if ((err as { _isCancelled?: boolean })._isCancelled) {
       // Silent cancel — already handled by cancelAnalyzeHandler
     } else {

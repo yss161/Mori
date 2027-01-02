@@ -748,9 +748,6 @@ async function runNativeDownload(
           const reason = res.leftWifi ? error : t("toast-connection-lost");
           setPaused(true, reason);
           showToast(reason);
-          if (localStorage.getItem("mori_notifications") !== "false") {
-            window.MoriMainBridge?.showFailedNotification?.(effectiveTitle, reason);
-          }
         }
         setCounted(false);
         if (paused) meta.onPause?.(true);
@@ -881,14 +878,10 @@ async function runNativeDownload(
       downloadBubble.failDownload(dlId, errorMsg, !meta.cancelToken);
     }
 
-    // Trigger System Tray Notification when download fails
-    if (
-      !window._moriPlaylistDownloading &&
-      localStorage.getItem("mori_notifications") !== "false" &&
-      window.MoriMainBridge?.showFailedNotification
-    ) {
+    // Show the failure in the Dynamic Island / Lock Screen Live Activity
+    if (!window._moriPlaylistDownloading) {
       try {
-        window.MoriMainBridge.showFailedNotification(
+        window.MoriMainBridge?.failDownloadService?.(
           effectiveTitle || "Media",
           errorMsg,
         );

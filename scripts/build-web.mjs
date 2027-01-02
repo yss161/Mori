@@ -20,11 +20,7 @@ fs.cpSync(SRC, OUT, {
 });
 
 await esbuild.build({
-  entryPoints: [
-    `${SRC}/js/app.ts`,
-    `${SRC}/js/share.ts`,
-    `${SRC}/js/intent.ts`,
-  ],
+  entryPoints: [`${SRC}/js/app.ts`, `${SRC}/js/share.ts`],
   outdir: `${OUT}/dist`,
   bundle: true,
   splitting: true,
